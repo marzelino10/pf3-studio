@@ -1,26 +1,61 @@
 {
   "name": "pf3-studio",
   "productName": "PF3 Studio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Makes Canon picture styles from photos",
   "author": "marzelino10",
   "private": true,
   "type": "module",
   "main": "desktop/main.js",
-  "repository": { "type": "git", "url": "https://github.com/marzelino10/pf3-studio.git" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/marzelino10/pf3-studio.git"
+  },
   "scripts": {
     "test": "node test.mjs",
     "desktop": "electron .",
     "build": "electron-builder --win --publish never"
   },
-  "dependencies": { "electron-updater": "6.8.11" },
-  "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0" },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
   "build": {
     "appId": "io.github.marzelino10.pf3studio",
-    "files": ["index.html", "app.js", "core.js", "match-model.js", "desktop/*.js"],
-    "electronLanguages": ["en-US"],
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "PF3-Studio-Setup.${ext}" },
-    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": "always", "runAfterFinish": true },
-    "publish": { "provider": "github", "owner": "marzelino10", "repo": "pf3-studio" }
+    "files": [
+      "index.html",
+      "app.js",
+      "core.js",
+      "match-model.js",
+      "desktop/*.js"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "PF3-Studio-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "runAfterFinish": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "marzelino10",
+      "repo": "pf3-studio"
+    }
   }
 }
