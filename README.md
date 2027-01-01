@@ -1,8 +1,18 @@
 # PF3 Studio
 
-Makes Canon picture styles (`.pf3`) in your browser. It runs only on your computer: photos are never uploaded, and the page is blocked from contacting anything else.
+Makes Canon picture styles (`.pf3`) from photos. It runs only on your computer: photos are never uploaded. The Windows app goes online only to look for updates on GitHub.
 
-## Start
+## Install on Windows
+
+1. [Download PF3 Studio](https://github.com/marzelino10/pf3-studio/releases/latest/download/PF3-Studio-Setup.exe) and open the file.
+2. Windows may say **"Windows protected your PC"**, because the app is new and not signed with a paid certificate. Click **More info**, then **Run anyway**.
+3. The app installs and opens by itself. Next time, use the **PF3 Studio** icon on the desktop.
+
+It needs Windows 10 or 11 (64-bit) and no administrator password. Updates download by themselves and the app asks before restarting. To check by hand, use **Help > Check for Updates**. To remove it, use Windows **Settings > Apps**.
+
+## Run without installing
+
+For Linux and macOS, or for working on the code:
 
 ```sh
 ./start.sh
@@ -46,6 +56,15 @@ White balance and exposure are not part of a picture style. The Temperature, Tin
 
 ```sh
 node test.mjs
+```
+
+## Release a new version
+
+Every push to `main` builds the installer and tests it on a Windows machine at GitHub. To send an update to everyone, raise the version and push the tag:
+
+```sh
+npm version patch
+git push --follow-tags
 ```
 
 The `.pf3` layout was worked out with help from the research in [LvClFER/Lut-to-Canon-Picture-Style](https://github.com/LvClFER/Lut-to-Canon-Picture-Style). None of its code or files are included. Not affiliated with Canon.

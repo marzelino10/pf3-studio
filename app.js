@@ -213,3 +213,10 @@ $('keep').onclick = () => {
 };
 addEventListener('storage', e => { if (e.key === SHELF) listStyles(); });
 listStyles();
+
+// ---------- welcome, and the desktop app ----------
+document.documentElement.classList.toggle('desktop', navigator.userAgent.includes('Electron'));
+$('help').onclick = () => { if (!$('welcome').open) $('welcome').showModal(); };
+$('welcome').onclose = () => { try { localStorage.setItem(KEY + '-welcomed', '1'); } catch { /* shown again next time */ } };
+let welcomed; try { welcomed = localStorage.getItem(KEY + '-welcomed'); } catch { /* private window */ }
+if (!welcomed) $('help').onclick();

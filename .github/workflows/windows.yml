@@ -1,0 +1,81 @@
+name: Windows app
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node test.mjs
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - name: Check that the tag matches the app version
+        if: github.ref_type == 'tag'
+        run: if ("v$((Get-Content package.json | ConvertFrom-Json).version)" -ne $env:GITHUB_REF_NAME) { throw "Tag and version differ" }
+      - run: npm ci
+      - run: npm run build
+      - name: Install it like a user and try it
+        run: |
+          Start-Process dist/PF3-Studio-Setup.exe -ArgumentList '/S' -Wait
+          $exe = (Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'PF3 Studio.exe' | Select-Object -First 1).FullName
+          if (!$exe) { throw 'The app was not installed' }
+          if (!(Test-Path "$([Environment]::GetFolderPath('Desktop'))/PF3 Studio.lnk")) { throw 'No desktop shortcut' }
+          $out = "$env:RUNNER_TEMP\smoke"; New-Item -ItemType Directory $out | Out-Null
+          $p = Start-Process $exe -ArgumentList "--smoke=$out" -PassThru
+          if (!$p.WaitForExit(90000)) { $p.Kill(); throw 'The app did not finish its test' }
+          Get-Content "$out/result.txt"
+          if ($p.ExitCode -ne 0) { throw 'The app test failed' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: windows-check, path: '${{ runner.temp }}/smoke' }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: |
+            dist/PF3-Studio-Setup.exe
+            dist/PF3-Studio-Setup.exe.blockmap
+            dist/latest.yml
+          if-no-files-found: error
+  publish:
+    needs: [test, build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: installer, path: dist }
+      - run: gh release create "$GITHUB_REF_NAME" dist/PF3-Studio-Setup.exe dist/PF3-Studio-Setup.exe.blockmap dist/latest.yml --verify-tag --generate-notes --title "PF3 Studio $GITHUB_REF_NAME"
+  update:                                                                 # the previous release must be able to update itself to this one
+    needs: publish
+    if: github.ref_type == 'tag'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults: { run: { shell: pwsh } }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    steps:
+      - run: |
+          $old = gh release list --limit 2 --json tagName --jq '.[1].tagName'
+          if (!$old) { 'First release, nothing to update from'; exit 0 }
+          gh release download $old --pattern PF3-Studio-Setup.exe
+          Start-Process ./PF3-Studio-Setup.exe -ArgumentList '/S' -Wait
+          $find = { (Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'PF3 Studio.exe' -ErrorAction SilentlyContinue | Select-Object -First 1) }
+          $exe = & $find; "Installed $($exe.VersionInfo.ProductVersion)"
+          Start-Process $exe.FullName -ArgumentList '--smoke-update'
+          $want = $env:GITHUB_REF_NAME.TrimStart('v')
+          foreach ($i in 1..60) { Start-Sleep 5; $now = (& $find).VersionInfo.ProductVersion; if ($now -and $now.StartsWith($want)) { "Updated itself to $now"; exit 0 } }
+          throw "Still on $now, expected $want"

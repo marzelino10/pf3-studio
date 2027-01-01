@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PF3 Studio</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%232b7f83'/><path d='M8 1a7 7 0 0 1 0 14z' fill='%23f0a63c'/></svg>">
 <style>
@@ -41,6 +41,8 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: va
 .thumb [aria-pressed=true] { border-color: var(--accent); } .thumb .x { position: absolute; top: 3px; right: 3px; min-height: 0; width: 24px; height: 24px; padding: 0; line-height: 1; border-radius: 50%; background: #000c; border: 0; }
 .files { display: flex; gap: 6px; } .pair { display: flex; gap: 2px; flex: none; padding-right: 8px; border-right: 1px solid var(--line); } .missing { display: grid; place-items: center; height: 64px; width: 84px; font-size: 12px; text-align: center; color: var(--dim); border: 1px dashed #5a5a5a; border-radius: 6px; }
 #styles { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } #styles li { display: flex; gap: 6px; } #styles button:first-child { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desktop #reset, .desktop #project, .desktop #help { display: none; } /* these are in the app's menu */
+#welcome { max-width: 560px; padding: 22px 26px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; } #welcome::backdrop { background: #000a; } #welcome h2 { font-size: 20px; } #welcome ol { padding-left: 20px; display: grid; gap: 10px; } #welcome form { text-align: right; }
 #msg { min-height: 20px; color: var(--text); } #msg.bad { color: #ff9d8a; }
 
 aside { overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); }
@@ -65,6 +67,7 @@ input[type=range].s { appearance: none; width: 100%; height: 22px; margin: 0; ba
   <button id="undo" type="button">Undo</button>
   <button id="redo" type="button">Redo</button>
   <button id="reset" type="button">Reset</button>
+  <button id="help" type="button">Help</button>
   <span class="file">Open<input id="open" type="file" accept=".pf3,.pf3project,.cube" aria-label="Open a .pf3, project or .cube file" title="Open a .pf3, project or .cube file"></span>
   <button id="project" type="button" title="Keeps every slider editable">Save project</button>
   <button id="save" type="button" class="main">Download .pf3</button>
@@ -96,7 +99,7 @@ input[type=range].s { appearance: none; width: 100%; height: 22px; margin: 0; ba
     <div data-rows="amount"></div>
   </div></details>
   <details open><summary>My styles</summary><div><button id="keep" type="button">Save current style here</button><ul id="styles"></ul>
-    <p>Kept in this browser only. Save a project file as a backup.</p></div></details>
+    <p>Kept on this computer only. Save a project file as a backup.</p></div></details>
   <details open><summary>Light</summary><div data-rows="exposure highlights shadows blacks whites"></div></details>
   <details open><summary>Temperature and tint</summary><div><div data-rows="temp tint shadowTemp highTemp"></div>
     <p>These shift the colours inside the style. White balance itself stays a camera setting.</p></div></details>
@@ -105,5 +108,17 @@ input[type=range].s { appearance: none; width: 100%; height: 22px; margin: 0; ba
   <details open><summary>Canon settings</summary><div><div data-rows="contrast saturation tone strength fineness threshold"></div>
     <p>You can still change these in the camera menu. The first three are estimated in the preview; sharpness isn't shown.</p></div></details>
 </aside>
+<dialog id="welcome" aria-labelledby="hello">
+  <h2 id="hello">Welcome to PF3 Studio</h2>
+  <p>Turn a look you like into a picture style for your Canon camera.</p>
+  <ol>
+    <li><b>Show it the look.</b> Add photos that have the look you want. If you have the same shot before and after editing, use “Before and after pairs”: it's more accurate.</li>
+    <li><b>Press Match.</b> The sliders are set for you. Add your own photos to see the result, and drag the white line to compare.</li>
+    <li><b>Save the .pf3 file.</b> Give the style a name, then press “Download .pf3”.</li>
+    <li><b>Put it on your camera.</b> Connect the camera by USB and load the file with Canon's free EOS Utility.</li>
+  </ol>
+  <p>Your photos never leave this computer.</p>
+  <form method="dialog"><button class="main">Get started</button></form>
+</dialog>
 <script type="module" src="app.js"></script>
 </html>
