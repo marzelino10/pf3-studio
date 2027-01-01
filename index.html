@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>PF3 Studio</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%232b7f83'/><path d='M8 1a7 7 0 0 1 0 14z' fill='%23f0a63c'/></svg>">
+<style>
+/* Greys are fully neutral on purpose: a tinted interface would skew how the photo colours look. */
+:root { color-scheme: dark; --bg: #1a1a1a; --panel: #242424; --raised: #303030; --line: #3c3c3c; --text: #ececec; --dim: #ababab; --accent: #f0a63c; --gap: 12px; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 348px; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+h1 { font-size: 16px; margin: 0 8px 0 0; } h2 { font-size: 14px; margin: 0; }
+p { margin: 0; color: var(--dim); font-size: 13px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button, select, input[type=text], .file { font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; min-height: 34px; }
+button, .file, select { cursor: pointer; } button:hover, .file:hover { background: #3a3a3a; } button:disabled { opacity: .45; cursor: default; }
+button.main { background: var(--accent); border-color: var(--accent); color: #1a1a1a; font-weight: 600; } button.main:hover:not(:disabled) { background: #ffbb58; }
+.file { position: relative; display: inline-flex; align-items: center; } .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; } .file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px var(--gap); background: var(--panel); border-bottom: 1px solid var(--line); }
+header label { white-space: nowrap; display: flex; align-items: center; gap: 6px; color: var(--dim); } header .space { flex: 1; } #name { width: 210px; }
+
+main { display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: var(--gap); padding: var(--gap); min-width: 0; min-height: 0; }
+#stage { container-type: size; display: grid; place-items: center; min-height: 200px; }
+#view { position: relative; aspect-ratio: var(--ar, 1.5); width: min(100cqw, 100cqh * var(--ar, 1.5)); --split: 50%; }
+#view canvas { width: 100%; height: 100%; display: block; }
+#split { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+#view .bar { position: absolute; inset: 0 auto 0 var(--split); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; box-shadow: 0 0 3px #0009; }
+#view .bar::after { content: ""; position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px; border-radius: 50%; border: 2px solid #fff; background: #0006; }
+#split:focus-visible ~ .bar::after { border-color: var(--accent); }
+.tag { position: absolute; bottom: 10px; padding: 3px 9px; border-radius: 5px; background: #000b; pointer-events: none; } #tagA { left: 10px; } #tagB { right: 10px; }
+#view.single .bar, #view.single #split, #view.single #tagB { display: none; }
+.bar2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; color: var(--dim); } .bar2 label { display: flex; align-items: center; gap: 6px; } .bar2 input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+#legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; } #legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+.strips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+.strip { background: var(--panel); border: 1px dashed #5a5a5a; border-radius: 8px; padding: 10px; min-width: 0; } .strip.over { border-color: var(--accent); background: #2e2a24; }
+.strip .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; } .strip .top > div { min-width: 0; }
+.thumbs { display: flex; gap: 8px; overflow-x: auto; margin-top: 8px; padding: 3px; } .thumbs:empty { display: none; }
+.thumb { position: relative; flex: none; } .thumb > button:first-child { padding: 0; height: 64px; min-height: 0; overflow: hidden; border: 2px solid transparent; display: block; } .thumb canvas { height: 60px; display: block; }
+.thumb [aria-pressed=true] { border-color: var(--accent); } .thumb .x { position: absolute; top: 3px; right: 3px; min-height: 0; width: 24px; height: 24px; padding: 0; line-height: 1; border-radius: 50%; background: #000c; border: 0; }
+.files { display: flex; gap: 6px; } .pair { display: flex; gap: 2px; flex: none; padding-right: 8px; border-right: 1px solid var(--line); } .missing { display: grid; place-items: center; height: 64px; width: 84px; font-size: 12px; text-align: center; color: var(--dim); border: 1px dashed #5a5a5a; border-radius: 6px; }
+#styles { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } #styles li { display: flex; gap: 6px; } #styles button:first-child { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#msg { min-height: 20px; color: var(--text); } #msg.bad { color: #ff9d8a; }
+
+aside { overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); }
+details { border-bottom: 1px solid var(--line); padding: 0 14px; } summary { padding: 11px 0; font-weight: 600; cursor: pointer; } details > div { display: grid; gap: 9px; padding-bottom: 14px; }
+.row { display: grid; grid-template-columns: 122px 1fr 34px; align-items: center; gap: 8px; } .row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); }
+input[type=range].s { appearance: none; width: 100%; height: 22px; margin: 0; background: none; cursor: pointer; }
+.s::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--track, #4a4a4a); } .s::-moz-range-track { height: 6px; border-radius: 3px; background: var(--track, #4a4a4a); }
+.s::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: #f2f2f2; border: 0; box-shadow: 0 0 0 2px #242424; } .s::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #f2f2f2; border: 0; }
+.tabs { display: flex; gap: 6px; } .tabs button { flex: 1; padding: 4px; } .tabs [aria-pressed=true] { border-color: var(--accent); background: #453620; }
+#hues button { height: 34px; border: 3px solid var(--panel); background: var(--c); } #hues button[aria-pressed=true] { border-color: #fff; background: var(--c); } #hues button.used::after { content: ""; display: block; width: 7px; height: 7px; margin: auto; border-radius: 50%; background: #111; }
+#curve { width: 100%; aspect-ratio: 1; background: #161616; border: 1px solid var(--line); border-radius: 6px; overflow: visible; touch-action: none; } #curve path { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; } #curve circle { cursor: ns-resize; stroke: #161616; }
+@media (max-width: 860px) { body { height: auto; grid-template: none / minmax(0, 1fr); } main { grid-template-rows: 62vw auto auto auto; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 1180px) { .strips { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .strips { grid-template-columns: 1fr; } header label, #name { flex: 1; } }
+</style>
+
+<header>
+  <h1>PF3 Studio</h1>
+  <label>Name <input id="name" type="text" maxlength="31" autocomplete="off" spellcheck="false"></label>
+  <label>Base style <select id="base"></select></label>
+  <span class="space"></span>
+  <button id="undo" type="button">Undo</button>
+  <button id="redo" type="button">Redo</button>
+  <button id="reset" type="button">Reset</button>
+  <span class="file">Open<input id="open" type="file" accept=".pf3,.pf3project,.cube" aria-label="Open a .pf3, project or .cube file" title="Open a .pf3, project or .cube file"></span>
+  <button id="project" type="button" title="Keeps every slider editable">Save project</button>
+  <button id="save" type="button" class="main">Download .pf3</button>
+</header>
+
+<main>
+  <div id="stage"><div id="view">
+    <canvas id="canvas"></canvas>
+    <input id="split" type="range" min="0" max="100" value="50" aria-label="Before and after divider">
+    <div class="bar"></div><span class="tag" id="tagA">Before</span><span class="tag" id="tagB">After</span>
+  </div></div>
+  <div class="bar2">
+    <label>Compare with <select id="against"></select></label>
+    <label><input id="warn" type="checkbox">Show warnings</label>
+    <span id="legend"></span>
+  </div>
+  <div class="strips">
+    <section class="strip" id="look"><div class="top"><div><h2>Photos with the look you want</h2><p>Several from the same style work best. No borders, text or collages.</p></div><span class="file">Add<input type="file" accept="image/*" multiple aria-label="Add photos with the look you want"></span></div><div class="thumbs"></div></section>
+    <section class="strip" id="mine"><div class="top"><div><h2>Your own photos</h2><p>JPEGs shot in the base style, to preview the result on.</p></div><span class="file">Add<input type="file" accept="image/*" multiple aria-label="Add your own photos"></span></div><div class="thumbs"></div></section>
+    <section class="strip" id="pairs"><div class="top"><div><h2>Before and after pairs</h2><p>The same shot straight from the camera and edited, not cropped.</p></div><div class="files"><span class="file">Before<input type="file" accept="image/*" multiple data-kind="before" aria-label="Add photos straight from the camera"></span><span class="file">After<input type="file" accept="image/*" multiple data-kind="after" aria-label="Add the edited versions, in the same order"></span></div></div><div class="thumbs"></div></section>
+  </div>
+  <p id="msg" role="status"></p>
+</main>
+
+<aside aria-label="Style settings">
+  <details open><summary>Look</summary><div>
+    <button id="match" type="button" class="main">Match the look photos</button>
+    <button id="matchPairs" type="button" class="main">Match the pairs</button>
+    <div data-rows="amount"></div>
+  </div></details>
+  <details open><summary>My styles</summary><div><button id="keep" type="button">Save current style here</button><ul id="styles"></ul>
+    <p>Kept in this browser only. Save a project file as a backup.</p></div></details>
+  <details open><summary>Light</summary><div data-rows="exposure highlights shadows blacks whites"></div></details>
+  <details open><summary>Temperature and tint</summary><div><div data-rows="temp tint shadowTemp highTemp"></div>
+    <p>These shift the colours inside the style. White balance itself stays a camera setting.</p></div></details>
+  <details open><summary>Six colours</summary><div><div class="tabs" id="hues"></div><div data-rows="hue sat light"></div></div></details>
+  <details open><summary>Tone curve</summary><div><div class="tabs" id="chans"></div><svg id="curve" viewBox="0 0 255 255" aria-label="Tone curve"></svg><p>Drag a point, or select it and use the arrow keys.</p></div></details>
+  <details open><summary>Canon settings</summary><div><div data-rows="contrast saturation tone strength fineness threshold"></div>
+    <p>You can still change these in the camera menu. The first three are estimated in the preview; sharpness isn't shown.</p></div></details>
+</aside>
+<script type="module" src="app.js"></script>
+</html>
